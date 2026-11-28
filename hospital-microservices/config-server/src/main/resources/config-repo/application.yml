@@ -1,0 +1,19 @@
+# ===== Shared by EVERY service (served by the Config Server) =====
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    prefer-ip-address: true
+
+app:
+  jwt:
+    # >= 32 characters. Override with the JWT_SECRET environment variable in real deployments.
+    secret: ${JWT_SECRET:vhms-super-secret-key-for-jwt-signing-2026-change-me}
+    expiration-ms: 3600000      # 1 hour
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

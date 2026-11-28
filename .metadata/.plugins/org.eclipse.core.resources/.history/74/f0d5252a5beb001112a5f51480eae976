@@ -1,0 +1,6 @@
+package com.hospital.auth.dto;
+
+public record ResetPasswordRequest(
+        String token,
+        @Size(min = 6, message = "Password must be at least 6 characters") String newPassword) {
+}

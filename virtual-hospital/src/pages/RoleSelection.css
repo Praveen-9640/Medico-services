@@ -1,0 +1,58 @@
+.role-container {
+  padding: 100px 80px;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #f3f4f6, #e0e7ff);
+  text-align: center;
+}
+
+.role-container h2 {
+  font-size: 40px;
+  margin-bottom: 70px;
+  font-weight: 700;
+}
+
+.role-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 40px;
+}
+
+.role-card {
+  background: white;
+  padding: 50px 30px;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: 0.4s ease;
+  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.08);
+  position: relative;
+}
+
+.role-card img {
+  width: 70px;
+  margin-bottom: 20px;
+}
+
+.role-card h3 {
+  font-size: 22px;
+  margin-bottom: 10px;
+}
+
+.role-card p {
+  color: #6b7280;
+}
+
+.role-card:hover {
+  transform: translateY(-10px);
+  box-shadow: 0 20px 60px rgba(37, 99, 235, 0.25);
+}
+
+.role-card::before {
+  content: "";
+  position: absolute;
+  width: 100%;
+  height: 6px;
+  top: 0;
+  left: 0;
+  border-radius: 20px 20px 0 0;
+  background: linear-gradient(90deg, #2563eb, #8b5cf6);
+}
