@@ -16,6 +16,17 @@ function Login() {
   const [remember, setRemember] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [toast, setToast] = useState("");
+
+  // Automatically dismiss the popup after 4 seconds
+  useEffect(() => {
+    if (toast) {
+      const timer = setTimeout(() => {
+        setToast("");
+      }, 4000);
+      return () => clearTimeout(timer);
+    }
+  }, [toast]);
 
   // Auto-fill the e-mail that was remembered last time
   useEffect(() => {
@@ -36,12 +47,16 @@ function Login() {
     }
 
     setLoading(true);
+    const normalizedEmail = email.trim().toLowerCase();
     try {
       // Real authentication: backend checks the BCrypt hash and returns a signed JWT
       const data = await apiFetch("/api/auth/login", {
         method: "POST",
         body: JSON.stringify({ email, password, role: roleFromPrev }),
       });
+
+      // Clear failed attempts counter on successful login
+      sessionStorage.removeItem(`vhms_failed_${normalizedEmail}`);
 
       saveSession(data.token, data.user);
 
@@ -50,7 +65,26 @@ function Login() {
 
       navigate(`/${data.user.role.toLowerCase()}`);
     } catch (err) {
-      setError(err.message);
+      const prevCount = parseInt(sessionStorage.getItem(`vhms_failed_${normalizedEmail}`) || "0", 10);
+      const currentCount = prevCount + 1;
+      sessionStorage.setItem(`vhms_failed_${normalizedEmail}`, currentCount.toString());
+
+      const isThirdFailedAttempt =
+        currentCount >= 3 ||
+        (err.message && (
+          err.message.includes("3 consecutive incorrect password attempts") ||
+          err.message.includes("removed") ||
+          err.message.includes("blocked")
+        ));
+
+      if (isThirdFailedAttempt) {
+        sessionStorage.removeItem(`vhms_failed_${normalizedEmail}`);
+        const notificationMsg = "Your email account has been removed due to 3 consecutive incorrect password attempts.";
+        setToast(notificationMsg);
+        setError(notificationMsg);
+      } else {
+        setError(err.message);
+      }
     } finally {
       setLoading(false);
     }
@@ -58,6 +92,11 @@ function Login() {
 
   return (
     <div className="login-container">
+      {toast && (
+        <div className="toast-notification">
+          <span>{toast}</span>
+        </div>
+      )}
       <div className="login-card">
         {/* LEFT SIDE */}
         <form className="login-left" onSubmit={handleLogin}>

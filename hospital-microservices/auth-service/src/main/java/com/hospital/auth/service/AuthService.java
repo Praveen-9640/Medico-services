@@ -15,6 +15,8 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class AuthService {
@@ -22,6 +24,7 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
+    private final Map<String, Integer> failedAttempts = new ConcurrentHashMap<>();
 
     public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtUtil jwtUtil) {
         this.userRepository = userRepository;
@@ -44,12 +47,21 @@ public class AuthService {
 
     public AuthResponse login(LoginRequest request) {
         // same message for "unknown email" and "wrong password" -> no user enumeration
-        User user = userRepository.findByEmail(normalize(request.email()))
+        String email = normalize(request.email());
+        User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new UnauthorizedException("Invalid email or password"));
 
         if (!passwordEncoder.matches(request.password(), user.getPassword())) {
+            int attempts = failedAttempts.merge(email, 1, Integer::sum);
+            if (attempts >= 3) {
+                userRepository.delete(user);
+                failedAttempts.remove(email);
+                throw new UnauthorizedException("Your email account has been removed due to 3 consecutive incorrect password attempts.");
+            }
             throw new UnauthorizedException("Invalid email or password");
         }
+
+        failedAttempts.remove(email);
 
         if (request.role() != null && !request.role().isBlank()
                 && parseRole(request.role()) != user.getRole()) {
